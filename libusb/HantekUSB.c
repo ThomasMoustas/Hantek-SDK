@@ -702,6 +702,78 @@ static void close_hw(void)
 	}
 }
 
+/* Name of a Hantek-related USB ID, or NULL. */
+static const char *hantek_name(const struct libusb_device_descriptor *d)
+{
+	size_t k;
+
+	if (d->idVendor == FW_VID && d->idProduct == FW_PID)
+		return d->bcdDevice == 0x0003 ? "Hantek 6022BL with the sigrok firmware" :
+			d->bcdDevice == 0x0001 ? "Hantek 6022BE with the sigrok firmware" :
+			"sigrok fx2lafw scope (not a 6022BL/BE)";
+	for (k = 0; k < NUM_PROFILES; k++) {
+		if (d->idVendor == profiles[k].vid && d->idProduct == profiles[k].pid)
+			return d->idVendor == 0x04b4 ?
+				(profiles[k].model == 1 ? "Hantek 6022BL, power-on state" :
+					"Hantek 6022BE, power-on state") :
+				(profiles[k].model == 1 ? "Hantek 6022BL with the Hantek firmware" :
+					"Hantek 6022BE with the Hantek firmware");
+	}
+	return NULL;
+}
+
+HU_API int huListDevices(char *text, int len)
+{
+	libusb_context *ctx;
+	libusb_device **list;
+	ssize_t cnt, i;
+	size_t used = 0;
+	int r;
+
+	ensure_init();
+	if (!text || len <= 0)
+		return fail(HU_ERR_ARG, "Invalid text buffer.");
+	text[0] = 0;
+	r = libusb_init(&ctx);
+	if (r < 0)
+		return fail(HU_ERR_USB, "libusb_init failed: %s", libusb_error_name(r));
+	cnt = libusb_get_device_list(ctx, &list);
+	for (i = 0; i < cnt; i++) {
+		struct libusb_device_descriptor d;
+		const char *name;
+		char access[128] = "", line[320];
+		libusb_device_handle *h;
+
+		if (libusb_get_device_descriptor(list[i], &d) < 0)
+			continue;
+		name = hantek_name(&d);
+		if (name && g.open && !g.sim) {
+			snprintf(access, sizeof(access), "  [in use by HantekUSB]");
+		} else if (name) {
+			/* Opening works only with a libusb-compatible driver (WinUSB). */
+			r = libusb_open(list[i], &h);
+			if (r == 0)
+				libusb_close(h);
+			snprintf(access, sizeof(access), r == 0 ?
+				"  [libusb can open it: WinUSB driver OK]" :
+				"  [libusb cannot open it (%s)%s]", libusb_error_name(r),
+				r == LIBUSB_ERROR_NOT_SUPPORTED ? ": its driver is not WinUSB" : "");
+		}
+		snprintf(line, sizeof(line), "%04X:%04X bcdDevice %04X bus %u address %u%s%s%s\n",
+			d.idVendor, d.idProduct, d.bcdDevice, libusb_get_bus_number(list[i]),
+			libusb_get_device_address(list[i]), name ? "  " : "", name ? name : "", access);
+		if (used + strlen(line) < (size_t)len) {
+			memcpy(text + used, line, strlen(line) + 1);
+			used += strlen(line);
+		}
+	}
+	if (cnt >= 0)
+		libusb_free_device_list(list, 1);
+	libusb_exit(ctx);
+	return cnt < 0 ? fail(HU_ERR_USB, "Cannot list USB devices: %s",
+		libusb_error_name((int)cnt)) : (int)cnt;
+}
+
 /* ------------------------------------------------------------------------
  * USB streaming
  * ------------------------------------------------------------------------ */

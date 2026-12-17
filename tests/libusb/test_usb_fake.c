@@ -98,6 +98,21 @@ int main(int argc, char **argv)
 	snprintf(fwpath, sizeof(fwpath), "%s/fx2lafw-hantek-6022bl.fw", fwdir);
 	huSetFirmwareDir(fwdir);
 
+	printf("-- device list\n");
+	fake_plug_cold();
+	{
+		static char text[4096];
+
+		CHECK(huListDevices(text, sizeof(text)) == 2);
+		printf("%s", text);
+		CHECK(strstr(text, "04B4:602A") && strstr(text, "Hantek 6022BL, power-on state") &&
+			strstr(text, "WinUSB driver OK") && strstr(text, "046D:C077"));
+		fake_set_open_error(LIBUSB_ERROR_NOT_SUPPORTED);
+		CHECK(huListDevices(text, sizeof(text)) == 2 && strstr(text, "its driver is not WinUSB"));
+		fake_set_open_error(0);
+		CHECK(huListDevices(text, 10) == 2 && strlen(text) < 10); /* never overflows */
+	}
+
 	printf("-- open: firmware upload and re-enumeration\n");
 	fake_plug_cold();
 	CHECK(huOpen() == 1);

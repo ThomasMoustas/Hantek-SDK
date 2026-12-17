@@ -257,6 +257,9 @@ void LIBUSB_CALL libusb_free_device_list(libusb_device **list, int unref)
 	free(list);
 }
 
+uint8_t LIBUSB_CALL libusb_get_bus_number(libusb_device *dev) { (void)dev; return 1; }
+uint8_t LIBUSB_CALL libusb_get_device_address(libusb_device *dev) { return dev == &dev_other ? 2 : 5; }
+
 int LIBUSB_CALL libusb_get_device_descriptor(libusb_device *dev, struct libusb_device_descriptor *d)
 {
 	memset(d, 0, sizeof(*d));

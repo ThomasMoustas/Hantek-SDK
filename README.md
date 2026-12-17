@@ -3,6 +3,9 @@
 Χρήση του USB παλμογράφου Hantek 6022BL ως data logger από το MATLAB (64-bit):
 οι μετρήσεις έρχονται ως αριθμοί για επεξεργασία, όχι μόνο στην οθόνη.
 
+**Testing on a Windows PC: see [TESTING.md](TESTING.md).** `hantek_diag.exe`
+checks the drivers and both paths without MATLAB and writes a report.
+
 Υπάρχουν δύο ανεξάρτητοι δρόμοι:
 
 | | SDK path (ρίζα του repo) | libusb path (`libusb/`) |
@@ -84,6 +87,7 @@ script ως απλό `.m`, με τις διορθώσεις. Αν προτιμά
 
 - SDK path: `./build_sdk.sh` (MinGW-w64 32 και 64 bit, σε MSYS2 ή Linux).
 - libusb path: `libusb/build_libusb.sh`.
+- Διαγνωστικό: `diag/build_diag.sh` → `hantek_diag.exe`.
 
 Τα έτοιμα binaries είναι ήδη στο repo, χτισμένα από αυτόν τον κώδικα.
 

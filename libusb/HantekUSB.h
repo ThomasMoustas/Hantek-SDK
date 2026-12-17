@@ -92,6 +92,11 @@ HU_API int getQueueStatus(double *status);
 /* Text of the last error. */
 HU_API const char *huLastError(void);
 
+/* Writes one line per USB device libusb sees into text (len bytes) and
+ * returns how many there are. For Hantek 6022BL/BE USB IDs it also tries to
+ * open the device, which shows whether it has the WinUSB driver. */
+HU_API int huListDevices(char *text, int len);
+
 #ifdef __cplusplus
 }
 #endif

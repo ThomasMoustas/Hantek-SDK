@@ -111,6 +111,7 @@
 | `huReadBlock(ch1, ch2, n)` | n συνεχόμενα δείγματα ανά κανάλι. |
 | `startStreaming(buf)`, `getStreamData(ch1, ch2, max, &first)`, `getQueueStatus(st)`, `stopStreaming()` | Συνεχής λήψη (τα ονόματα που είχε ήδη το `HantekWrapper.def`). |
 | `huSetSimulation(mode)`, `huSetFirmwareDir(dir)`, `huCheckFirmware(model)`, `huLastError()` | Βοηθητικές. |
+| `huListDevices(text, len)` | Λίστα των USB συσκευών· για τα IDs της Hantek δείχνει αν ο driver είναι WinUSB. |
 
 Όλες επιστρέφουν αρνητικό κωδικό `HU_ERR_*` σε σφάλμα, και το `huLastError()` το εξηγεί.
 
