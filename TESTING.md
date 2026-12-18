@@ -57,6 +57,14 @@ runtime ... present"). The libusb path (test 2) does not need it.
 3. Windows may warn that `hantek_diag.exe` comes from an unknown publisher;
    choose *Run*.
 
+## Results so far
+
+Test 1 (SDK path) has run successfully on a Windows 7 SP1 64-bit laptop: the
+scope, the Hantek driver and the sample-rate table for 1, 4 and 16 MSa/s are
+confirmed. Still open: the volt scale (needs a known voltage on CH2, e.g. the
+battery) and the whole libusb path (test 2). See README.md, "Επαληθευμένο σε
+πραγματικό scope".
+
 ## Test 1: Hantek driver (SDK path)
 
 1. Plug in the scope. In Device Manager it should appear with the Hantek

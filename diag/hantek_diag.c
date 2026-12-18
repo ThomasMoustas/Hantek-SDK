@@ -380,7 +380,7 @@ static void run_sdk(void)
 	STARTUPINFOW si;
 	PROCESS_INFORMATION pi;
 	DWORD code;
-	double t0, last_end = 0;
+	double t0, last_end = 0, ref_freq = 0;
 	int r, i, k, t;
 	struct stats s1, s2;
 
@@ -493,6 +493,12 @@ static void run_sdk(void)
 			analyze(ib, SDK_LEN, tests[t].rate, &s2);
 			print_channel("CH1", &s1, cal_zero(0, tests[t].td <= 10), 1);
 			print_channel("CH2", &s2, cal_zero(1, tests[t].td <= 10), 1);
+			/* The same periodic signal must look equally fast at every rate. */
+			if (s1.freq > 0 && ref_freq == 0)
+				ref_freq = s1.freq;
+			else if (s1.freq > 0 && (s1.freq > 1.1 * ref_freq || s1.freq < 0.9 * ref_freq))
+				out("      !! CH1 frequency is %.2f times the value at the first rate: samples are "
+					"being lost at this rate, its time axis is wrong\n", s1.freq / ref_freq);
 			if (t == 0 && k == 0) {
 				print_excerpt(ia, ib);
 				write_csv(L"hantek_sdk_capture.csv", ia, ib, SDK_LEN);

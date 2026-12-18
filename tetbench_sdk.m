@@ -18,9 +18,13 @@ close all
 bufferSize = 1e5;               % samples per capture, 1..1047552 (limit inside HTMarch.dll)
 DEVICE_INDEX = uint16(0);       % First connected device
 DEVICE_TYPE = uint16(1);        % argument of dsoChooseDevice (HTMarch only checks 0 / non-0)
-SAMPLE_RATE = int16(0);         % nTimeDIV index of HTMarch.dll, see SamplingLUT below:
+SAMPLE_RATE = int16(14);        % nTimeDIV index of HTMarch.dll, see SamplingLUT below:
                                 % 0-10 = 48 MSa/s, 11 = 16 MSa/s, 12 = 8 MSa/s, 13 = 4 MSa/s,
                                 % 14-24 = 1 MSa/s, 25 = 500 kSa/s, 26 = 200 kSa/s, 27-38 = 100 kSa/s
+                                % Verified on a real scope with a 1 kHz signal: 14, 13 and 11 are
+                                % correct. 0-10 (48 MSa/s) are NOT usable with both channels: USB 2.0
+                                % cannot carry 96 MB/s, so samples are lost and the time axis is wrong
+                                % (a 1 kHz signal showed up as 2.35 kHz).
 VOLT_DIV = [5 5];               % nVoltDIV for CH1, CH2: 0 = 20 mV, 1 = 50 mV, 2 = 100 mV, 3 = 200 mV,
                                 % 4 = 500 mV, 5 = 1 V, 6 = 2 V, 7 = 5 V per div. Only the hardware
                                 % gain matters for the data: 10,10,10,5,2,1,1,1 -> the input range is
@@ -38,6 +42,10 @@ if bufferSize < 1 || bufferSize > MAX_READ_LEN || bufferSize ~= round(bufferSize
 end
 if numel(VOLT_DIV) ~= 2 || any(VOLT_DIV < 0 | VOLT_DIV > 7 | VOLT_DIV ~= round(VOLT_DIV))
     error('VOLT_DIV must be two integers 0..7');
+end
+if SAMPLE_RATE <= 10
+    warning(['SAMPLE_RATE %d means 48 MSa/s: with both channels the scope loses samples ' ...
+             '(USB 2.0 is too slow), so the time axis is not valid. Use 11 (16 MSa/s) or higher.'], SAMPLE_RATE);
 end
 fprintf('Sample rate %g Sa/s: every capture takes at least %.3f s (1048576 samples are recorded)\n', ...
     SamplingRate, 1048576 / SamplingRate);
