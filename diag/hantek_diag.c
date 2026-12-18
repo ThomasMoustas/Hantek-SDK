@@ -418,9 +418,16 @@ static void run_sdk(void)
 		return;
 	}
 	Sleep(1000);
-	if (GetExitCodeProcess(pi.hProcess, &code) && code != STILL_ACTIVE)
-		out("  HantekProxy.exe exited with code %lu (1 = another instance runs, or HTMarch.dll "
-			"could not be loaded: see the log below)\n", code);
+	if (GetExitCodeProcess(pi.hProcess, &code) && code != STILL_ACTIVE) {
+		if (code == 2) {
+			/* No point in connecting: the proxy could not load HTMarch.dll. */
+			out("  HantekProxy.exe could not load HTMarch.dll (exit code 2): see the log below.\n"
+				"  Most often the Microsoft Visual C++ 2010 Redistributable (x86) is not installed.\n");
+			goto done;
+		}
+		out("  HantekProxy.exe exited with code %lu (1 = another HantekProxy.exe is already "
+			"running, which this test then uses)\n", code);
+	}
 
 	t0 = now_s();
 	r = connect();

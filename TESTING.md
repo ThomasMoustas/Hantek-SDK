@@ -9,7 +9,7 @@ Windows 7, 8, 10 and 11, 64-bit.
 | For | You need |
 |---|---|
 | **The diagnostic** (`hantek_diag.exe`) | Nothing extra. It runs on plain 64-bit Windows; no MATLAB. |
-| SDK path (Hantek driver) | The Hantek 6022BL driver, installed by Hantek's 6022BL PC software. Also the **Microsoft Visual C++ 2010 Redistributable (x86)**: Hantek's `HTMarch.dll` needs its `msvcr100.dll`. Hantek's installer normally installs it, and the diagnostic reports whether it is there. |
+| SDK path (Hantek driver) | The Hantek 6022BL driver, and the **Microsoft Visual C++ 2010 Redistributable (x86)** (see Step 0). Hantek's full PC software installs both; the driver files alone do not install the runtime. |
 | libusb path (WinUSB driver) | [Zadig](https://zadig.akeo.ie), only for test 2 below. |
 | Using it from MATLAB | MATLAB **64-bit**, plus its add-on *MATLAB Support for MinGW-w64 C/C++ Compiler* (Home → Add-Ons). `loadlibrary` needs a compiler to read the `.h` files. |
 | Not needed | Excel, Visual Studio, Python. The `.csv` files the diagnostic writes open in Excel if you want to look at them. |
@@ -19,6 +19,27 @@ version `tetbench.mlx` was saved with), do not officially support Windows 7.
 I could not check the exact last version from here. Look up *System
 Requirements – Previous Releases* on mathworks.com for the newest release that
 lists Windows 7 SP1. The diagnostic below needs no MATLAB at all.
+
+## Step 0: install the Visual C++ 2010 runtime (SDK path only)
+
+Hantek's `HTMarch.dll` is a 32-bit program built with Visual C++ 2010 and
+needs its runtime, `msvcr100.dll`. If it is missing, `HantekProxy.exe` cannot
+start, and Windows may show *"The program can't start because MSVCR100.dll is
+missing from your computer"*. This happens when only Hantek's driver (the
+`.inf` / `.sys` files) is installed and not Hantek's full PC software.
+
+- Install **Microsoft Visual C++ 2010 Redistributable Package (x86)** (file
+  `vcredist_x86.exe`; the SP1 version is fine). Search for that exact name on
+  microsoft.com and download it from there.
+- It must be the **x86** (32-bit) package, **even on 64-bit Windows**: the
+  64-bit package does not provide the file `HTMarch.dll` needs.
+- If the laptop has no internet, download it on another PC and copy it over
+  with a USB stick.
+- If a `HantekProxy.exe` is still listed in Task Manager after an earlier
+  attempt, end it.
+
+`hantek_diag.exe` tells you whether the runtime was found ("Visual C++ 2010 x86
+runtime ... present"). The libusb path (test 2) does not need it.
 
 ## Before you start
 

@@ -91,14 +91,33 @@ static HMODULE LoadHantekDll() {
     return LoadLibraryA("HTMarch.dll");
 }
 
+// Exit codes: 1 = pipe could not be created (e.g. another proxy is running),
+// 2 = HTMarch.dll could not be used.
+const int EXIT_PIPE = 1;
+const int EXIT_NO_SDK = 2;
+
 int main() {
     std::cout << "Starting Simplified Hantek Proxy..." << std::endl;
+
+    // Without this, Windows shows a modal "...MSVCR100.dll is missing" dialog
+    // when HTMarch.dll's own dependencies are missing, and LoadLibrary never
+    // returns, so nothing is logged. With it LoadLibrary just fails.
+    SetErrorMode(SEM_FAILCRITICALERRORS);
 
     // Load the 32-bit Hantek DLL
     HMODULE hDso = LoadHantekDll();
     if (!hDso) {
-        Log("Fatal Error: Could not load HTMarch.dll (error " + std::to_string(GetLastError()) + ").");
-        return 1;
+        DWORD err = GetLastError();
+        std::string msg = "Fatal Error: Could not load HTMarch.dll (error " + std::to_string(err) + ").";
+        if (err == ERROR_MOD_NOT_FOUND) {
+            msg += " HTMarch.dll or a DLL it needs is missing. HTMarch.dll needs the 32-bit"
+                   " msvcr100.dll: install the Microsoft Visual C++ 2010 Redistributable"
+                   " Package (x86), even on 64-bit Windows.";
+        } else if (err == ERROR_BAD_EXE_FORMAT) {
+            msg += " HTMarch.dll is not a 32-bit DLL or is damaged.";
+        }
+        Log(msg);
+        return EXIT_NO_SDK;
     }
     std::cout << "HTMarch.dll loaded." << std::endl;
 
@@ -114,7 +133,7 @@ int main() {
         !dsoSetVoltDIV || !dsoGetCalLevel) {
         Log("Fatal Error: Could not get function addresses from HTMarch.dll.");
         FreeLibrary(hDso);
-        return 1;
+        return EXIT_NO_SDK;
     }
     std::cout << "Function pointers acquired." << std::endl;
 
@@ -140,7 +159,7 @@ int main() {
             Log("CreateNamedPipe failed: " + std::to_string(err) + ". Exiting.");
         }
         FreeLibrary(hDso);
-        return 1;
+        return EXIT_PIPE;
     }
 
     Log("Pipe successfully created: \\\\.\\pipe\\HantekPipe");

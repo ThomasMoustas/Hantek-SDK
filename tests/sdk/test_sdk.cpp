@@ -170,6 +170,33 @@ int main() {
     StopProxy(second);
     CHECK(dsoOpenDevice(0) == 1);   // first proxy unaffected
 
+    printf("-- proxy without a loadable HTMarch.dll\n");
+    CreateDirectoryA("nodll", NULL);
+    DeleteFileA("nodll\\HantekProxy.log");
+    CHECK(CopyFileA("HantekProxy.exe", "nodll\\HantekProxy.exe", FALSE));
+    {
+        STARTUPINFOA si;
+        PROCESS_INFORMATION pi;
+        memset(&si, 0, sizeof(si));
+        memset(&pi, 0, sizeof(pi));
+        si.cb = sizeof(si);
+        char cmd[] = "nodll\\HantekProxy.exe";
+        DWORD exitCode = 12345;
+        if (CreateProcessA(NULL, cmd, NULL, NULL, FALSE, 0, NULL, "nodll", &si, &pi)) {
+            WaitForSingleObject(pi.hProcess, 10000);
+            GetExitCodeProcess(pi.hProcess, &exitCode);
+            CloseHandle(pi.hProcess);
+            CloseHandle(pi.hThread);
+        }
+        CHECK(exitCode == 2);       // distinct from "pipe already in use" (1)
+        char log[4096] = "";
+        FILE* f = fopen("nodll\\HantekProxy.log", "rb");
+        if (f) { size_t n = fread(log, 1, sizeof(log) - 1, f); log[n] = 0; fclose(f); }
+        CHECK(strstr(log, "Could not load HTMarch.dll") != NULL);
+        CHECK(strstr(log, "msvcr100.dll") != NULL && strstr(log, "Visual C++ 2010") != NULL);
+    }
+    CHECK(dsoOpenDevice(0) == 1);   // the running proxy is unaffected
+
     disconnectFromProxy();
     StopProxy(proxy);
 
